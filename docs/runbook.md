@@ -226,3 +226,46 @@ docker compose -f docker-compose.monitoring.yml up -d
 - 冒烟：
 - 监控观察：
 ```
+
+---
+
+## 八、压测
+
+目标：确认单机认领接口的吞吐和 P99，找出瓶颈（数据库锁、连接池、Tomcat 线程）。
+
+### 1. 造数据
+
+```powershell
+Get-Content scripts\load-test\seed-claim-units.sql -Raw | docker exec -i geo4-mysql mysql -uroot -p123456 --default-character-set=utf8mb4 geo_backend
+```
+
+会创建 5000 个 PENDING 单元，任务号 `LOAD-TEST`。重复执行会先清理旧数据。
+
+### 2. 运行 k6
+
+本机安装 k6 后：
+
+```powershell
+k6 run scripts\load-test\claim.js
+```
+
+或用 Docker（Windows 下通过 host.docker.internal 访问宿主机）：
+
+```powershell
+docker run --rm -i -e BASE_URL=http://host.docker.internal:8084 grafana/k6 run - < scripts\load-test\claim.js
+```
+
+### 3. 看什么
+
+- `http_req_duration` 的 p95 / p99
+- `http_req_failed` 是否低于 1%
+- `claimed_units` 是否接近 5000，说明既没有重复也没有丢失
+- 数据库 `SHOW ENGINE INNODB STATUS` 是否出现大量锁等待
+- 服务端 JVM 内存、Hikari 连接池、Tomcat 线程数
+
+### 4. 压测后清理
+
+```sql
+DELETE FROM task_result WHERE task_no = 'LOAD-TEST';
+DELETE FROM task WHERE task_no = 'LOAD-TEST';
+```

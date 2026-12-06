@@ -334,7 +334,7 @@ geo_1.5/
 | 能力 | 命令 / 文件 |
 |---|---|
 | 构建环境校验 | `mvn -B validate`（Enforcer：JDK 17+、禁止 SNAPSHOT） |
-| 后端测试 | `mvn -B verify`（单元测试 + Testcontainers 集成测试） |
+| 后端测试 | `mvn -B verify`（单元测试 + Testcontainers 集成测试，需要 Docker 运行） |
 | 前端类型检查与构建 | `cd geo_vue && npm run build` |
 | CI | `.github/workflows/ci.yml`（构建、测试、Trivy 依赖扫描） |
 | 数据库迁移 | `docker compose up -d flyway`，脚本在 `db/migration` |
