@@ -59,6 +59,7 @@
         <commons-compress.version>1.25.0</commons-compress.version> <!-- Commons Compress（解压 RPA 上传的压缩包） -->
         <minio.version>8.5.7</minio.version>                     <!-- MinIO 对象存储 SDK（保存报告与附件文件） -->
         <knife4j.version>4.5.0</knife4j.version>                 <!-- Knife4j API 文档（基于 SpringDoc OpenAPI 3，Spring Boot 3 专用） -->
+        <maven-enforcer-plugin.version>3.4.1</maven-enforcer-plugin.version>
     </properties>
 
     <!--
@@ -129,6 +130,41 @@
     <!-- 统一编译配置：所有子模块按同一种 JDK 版本编译，保证产物一致 -->
     <build>
         <plugins>
+            <!--
+              构建环境守卫：
+              1. 强制 JDK 17+、Maven 3.8+，避免“我本机能跑”的环境差异；
+              2. 禁止重复声明同一依赖的版本；
+              3. 禁止 SNAPSHOT 依赖，保证每次构建可复现。
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>${maven-enforcer-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>enforce-build-environment</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[17,)</version>
+                                </requireJavaVersion>
+                                <requireMavenVersion>
+                                    <version>[3.8,)</version>
+                                </requireMavenVersion>
+                                <banDuplicatePomDependencyVersions/>
+                                <requireReleaseDeps>
+                                    <message>禁止引入 SNAPSHOT 依赖，请使用正式发布版本</message>
+                                </requireReleaseDeps>
+                            </rules>
+                            <failFast>true</failFast>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
             <!-- 编译插件：指定源码与目标字节码都用 Java 17 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

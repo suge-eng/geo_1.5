@@ -26,6 +26,8 @@ export interface IntentQuestion {
   id: number
   text: string
   status: boolean
+  /** 所属意图关键词 ID（后端返回，可选） */
+  wordId?: number
 }
 
 export interface IntentLayer {

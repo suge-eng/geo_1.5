@@ -227,7 +227,7 @@ const form = reactive({
   endDate: ''
 })
 
-const validateDates = (rule: any, value: any, callback: any) => {
+const validateDates = (_rule: any, _value: any, callback: any) => {
   if (!form.startDate || !form.endDate) {
     callback(new Error('请选择完整的项目开始和结束日期'))
   } else {

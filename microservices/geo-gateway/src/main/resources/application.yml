@@ -2,6 +2,7 @@
 server:
   address: 0.0.0.0            # 监听所有网卡
   port: 8080                  # 本服务端口（网关是对外唯一入口，固定 8080）
+  shutdown: graceful          # 优雅停机：先处理完在途请求再退出
   #connection-timeout: 600s    # 连接建立超时：10 分钟
   forward-headers-strategy: framework  # 信任反向代理传来的 X-Forwarded-* 头
   compression:
@@ -24,6 +25,8 @@ server:
 spring:
   application:
     name: geo-gateway    # 服务名
+  lifecycle:
+    timeout-per-shutdown-phase: 30s   # 优雅停机最长等待 30 秒
   # 网关本身不做数据库存取，排除数据库相关自动配置，避免启动失败
   autoconfigure:
     exclude:
@@ -65,6 +68,23 @@ spring:
 logging:
   level:
     com.geo: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId:-}] %logger{36} - %msg%n"
+
+# ===== 健康检查与 Prometheus 指标 =====
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
 
 # ===== Knife4j / SpringDoc API 文档 =====
 knife4j:

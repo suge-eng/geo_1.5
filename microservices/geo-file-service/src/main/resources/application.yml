@@ -1,6 +1,7 @@
 # ===== 服务容器配置 =====
 server:
   port: 8083                  # 本服务端口（文件服务固定 8083）
+  shutdown: graceful          # 优雅停机：先处理完在途请求再退出
   address: 0.0.0.0            # 监听所有网卡
   forward-headers-strategy: framework  # 信任代理传来的 X-Forwarded-* 头
 
@@ -8,6 +9,8 @@ server:
 spring:
   application:
     name: geo-file-service   # 服务名
+  lifecycle:
+    timeout-per-shutdown-phase: 30s   # 优雅停机最长等待 30 秒
   # 本服务只做文件代理、不操作数据库，因此排除数据库相关自动配置，避免启动失败
   autoconfigure:
     exclude:
@@ -32,6 +35,23 @@ minio:
 logging:
   level:
     com.geo: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId:-}] %logger{36} - %msg%n"
+
+# ===== 健康检查与 Prometheus 指标 =====
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
 
 # ===== Knife4j / SpringDoc API 文档 =====
 knife4j:

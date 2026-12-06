@@ -315,7 +315,7 @@ export function buildHeatmapOption(
               }
             : { value: c.value }
         ),
-        label: { show: true, formatter: (p) => Math.round(p.value[2]) + '%', fontSize: 11, color: INK.primary },
+        label: { show: true, formatter: (p) => Math.round(Number(Array.isArray(p.value) ? p.value[2] : p.value)) + '%', fontSize: 11, color: INK.primary },
         itemStyle: { borderColor: CHROME.surface, borderWidth: 2 },
         emphasis: { itemStyle: { shadowBlur: 6, shadowColor: 'rgba(0,0,0,0.18)' } }
       }

@@ -197,7 +197,7 @@ export interface ModelPlatformRow {
 
 export interface ModelData {
   platformTable: ModelPlatformRow[]
-  structure: { title: string; platforms: string[]; first: number[]; top23: number[]; other: number[] }
+  structure: { title: string; platforms: string[]; first: number[]; top23: number[]; other: number[]; unshown: number[] }
   heatmap: {
     title: string
     /** 行维度（y 轴） */
@@ -205,10 +205,12 @@ export interface ModelData {
     /** 每个平台一列（x 轴） */
     items: Array<{
       platform: string
+      /** 自然出现率 */
+      coverRate: number
       /** 自然覆盖为文案档位（较高/中等/偏低/待完善） */
       naturalCover: string
       emotional: number
-      officialCite: number
+      officialCite: number | null
     }>
   }
 }
@@ -227,7 +229,8 @@ export const MODEL_DATA: ModelData = {
     platforms: ['deepseek', '豆包', '文心一言', '元宝', 'kimi', '千问'],
     first: [40, 35, 45, 40, 35, 40],
     top23: [30, 30, 25, 30, 30, 30],
-    other: [15, 20, 15, 15, 20, 15]
+    other: [15, 20, 15, 15, 20, 15],
+    unshown: [15, 15, 15, 15, 15, 15]
   },
   heatmap: {
     title: '用户意图层级覆盖热力图',
@@ -235,12 +238,12 @@ export const MODEL_DATA: ModelData = {
     rows: ['自然覆盖', '舆情情况', '官网引用'],
     /** 每个平台一列（x 轴） */
     items: [
-      { platform: 'Deepseek', naturalCover: '较高', emotional: 72, officialCite: 72 },
-      { platform: '元宝', naturalCover: '中等', emotional: 61, officialCite: 61 },
-      { platform: '豆包', naturalCover: '偏低', emotional: 48, officialCite: 48 },
-      { platform: 'Kimi', naturalCover: '偏低', emotional: 31, officialCite: 31 },
-      { platform: '千问', naturalCover: '偏低', emotional: 41, officialCite: 41 },
-      { platform: '文心一言', naturalCover: '待完善', emotional: 80, officialCite: 80 }
+      { platform: 'Deepseek', coverRate: 72, naturalCover: '较高', emotional: 72, officialCite: 72 },
+      { platform: '元宝', coverRate: 61, naturalCover: '中等', emotional: 61, officialCite: 61 },
+      { platform: '豆包', coverRate: 48, naturalCover: '偏低', emotional: 48, officialCite: 48 },
+      { platform: 'Kimi', coverRate: 31, naturalCover: '偏低', emotional: 31, officialCite: 31 },
+      { platform: '千问', coverRate: 41, naturalCover: '偏低', emotional: 41, officialCite: 41 },
+      { platform: '文心一言', coverRate: 80, naturalCover: '待完善', emotional: 80, officialCite: 80 }
     ]
   }
 }
@@ -268,7 +271,13 @@ export interface ScenarioData {
   }
   intent: { title: string; composite: string; list: ScenarioIntentItem[] }
   coverageLevels: { title: string; list: Array<{ label: string; value: number; color: string }>; footer: string }
-  scenarioList: Array<{ title: string; desc: [string, string]; priority: string; level: number }>
+  scenarioList: Array<{
+    title: string
+    level: string
+    compInfo: string
+    priority: string
+    prColor: string
+  }>
 }
 
 export const SCENARIO_DATA: ScenarioData = {
@@ -293,12 +302,13 @@ export const SCENARIO_DATA: ScenarioData = {
   },
   competition: {
     title: '功能心智竞争',
-    list: [
-      { name: '易用性', brandA: 71, brandB: 58, diff: '+13pt' },
-      { name: '性价比', brandA: 66, brandB: 61, diff: '+5pt' },
-      { name: '团队协作', brandA: 48, brandB: 64, diff: '-16pt' },
-      { name: '专业功能', brandA: 37, brandB: 72, diff: '-35pt' },
-      { name: '数据迁移', brandA: 29, brandB: 57, diff: '-28pt' }
+    headers: ['需求', '品牌 A', '品牌 B'],
+    rows: [
+      { name: '易用性', values: [71, 58] },
+      { name: '性价比', values: [66, 61] },
+      { name: '团队协作', values: [48, 64] },
+      { name: '专业功能', values: [37, 72] },
+      { name: '数据迁移', values: [29, 57] }
     ],
     footer: '品牌 A 已形成“易用、高性价比”心智；需优先增强专业功能、协作和数据迁移的学习内容。'
   },
@@ -323,10 +333,10 @@ export const SCENARIO_DATA: ScenarioData = {
     footer: '主要损耗发生在“甄选 → 决策”层级，建议优先补足选购标准、价格等、对比与购买体验。'
   },
   scenarioList: [
-    { title: '3,000 元预算的专业型产品选择', desc: ['决策', '竞品 B 78% 覆盖'], priority: '优先级 1', level: 1 },
-    { title: '小型团队入门方案推荐', desc: ['甄选', '竞品 A, C'], priority: '优先级 2', level: 2 },
-    { title: '异地协作与数据迁移', desc: ['功能需求', '竞品 C 65% 覆盖'], priority: '优先级 3', level: 3 },
-    { title: '华东地区中小企业采购', desc: ['地域 x 人群', '竞品 D 52% 覆盖'], priority: '优先级 4', level: 4 }
+    { title: '3,000 元预算的专业型产品选择', level: '决策', compInfo: '竞品 B 78% 覆盖', priority: '优先级 1', prColor: 'p-1' },
+    { title: '小型团队入门方案推荐', level: '甄选', compInfo: '竞品 A、C', priority: '优先级 2', prColor: 'p-2' },
+    { title: '异地协作与数据迁移', level: '功能需求', compInfo: '竞品 C 65% 覆盖', priority: '优先级 3', prColor: 'p-3' },
+    { title: '华东地区中小企业采购', level: '地域 x 人群', compInfo: '竞品 D 52% 覆盖', priority: '优先级 4', prColor: 'p-4' }
   ]
 }
 

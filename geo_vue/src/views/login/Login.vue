@@ -355,7 +355,6 @@ import { User, Lock } from '@element-plus/icons-vue'
 import { ElInput } from 'element-plus'
 import { reactive, ref, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { login as apiLogin } from '@/api/auth'
 import { MOCK_LOGIN_USERS } from '@/mock'
 import { USE_MOCK } from '@/mock/flag'
 import { useAuthStore } from '@/store/auth'
@@ -430,7 +429,7 @@ async function onSubmit() {
     } else {
       // 后端当前无鉴权体系（见 docs/后端API分析报告.md），
       // 不调用 /api/auth/login，直接放行进入系统，token 由前端本地生成。
-      // 后端补齐 JWT 后，把这里换回 apiLogin({ username: u, password: p }) 即可。
+      // 后端补齐 JWT 后，把这里换回 @/api/auth 的 login({ username: u, password: p }) 即可。
       showToast('登录成功！正在进入系统...', 'success')
       await new Promise(resolve => setTimeout(resolve, 500))
       enterSystem(`local-token-${u}-${Date.now()}`, u || '管理员')

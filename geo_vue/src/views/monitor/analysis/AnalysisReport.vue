@@ -111,7 +111,7 @@
                   <tr v-for="(r, ri) in overview.intentHeatmap.rows" :key="ri">
                     <td class="heat-row-head">{{ r.name }}</td>
                     <td
-                      v-for="(c, ci) in overview.intentHeatmap.cols"
+                      v-for="(_, ci) in overview.intentHeatmap.cols"
                       :key="ci"
                       class="bar-cell"
                     >
@@ -191,7 +191,7 @@
                 <tbody>
                   <tr v-for="(r, ri) in modelHeatmapTable.rows" :key="ri">
                     <td class="heat-row-head">{{ r.name }}</td>
-                    <td v-for="(c, ci) in modelHeatmapTable.cols" :key="ci" class="bar-cell">
+                    <td v-for="(_, ci) in modelHeatmapTable.cols" :key="ci" class="bar-cell">
                       <div class="progress-bg">
                         <div class="progress-bar" :style="{ background: getModelHeatStyle(r.values[ci] ?? 0).background }" />
                         <span class="progress-text">{{ r.texts[ci] ?? '-' }}</span>
@@ -428,8 +428,6 @@ function buildOverviewFromReport(r: AnalysisReportResponse | null): OverviewData
     '豆包': 'doubao', '元宝': 'tencent', '文心': 'wenxin',
     'DeepSeek': 'deepseek', '千问': 'qianwen', 'Kimi': 'kimi'
   }
-  // 每个平台的总回答数 = 总问题数（每个平台回答一遍所有问题）
-  const platformTotalQuestions = r?.totalQuestions || 10
   // 雷达图 values = 每个平台自主品牌展现的问题数（直接用次数）
   const radarIndicators = FIXED_PLATFORMS
   const radarValues = FIXED_PLATFORMS.map(name => {
@@ -439,7 +437,7 @@ function buildOverviewFromReport(r: AnalysisReportResponse | null): OverviewData
   return {
     kpis: [
       { label: '自然出现率', value: fmtPct(em.coverageRate) },
-      { label: 'AI声量份额', value: em.aiShareRate !== undefined && em.aiShareRate >= 0 ? fmtPct(em.aiShareRate) : '-' },
+      { label: 'AI声量份额', value: em.aiShareRate != null && em.aiShareRate >= 0 ? fmtPct(em.aiShareRate) : '-' },
       { label: '首位率', value: fmtPct(em.firstRate) },
       { label: 'TOP3', value: fmtPct(em.top3Rate) },
       { label: '场景覆盖率', value: em.sceneCoverageRate !== undefined && em.sceneCoverageRate >= 0 ? fmtPct(em.sceneCoverageRate) : '-' },
@@ -449,7 +447,6 @@ function buildOverviewFromReport(r: AnalysisReportResponse | null): OverviewData
     platformCoverage: { title: 'AI平台覆盖率', items: platformItems },
     sourceStructure: { title: '品牌信息来源结构', items: sourceItems },
     // 用户意图层级覆盖热力图 —— 从后端 intentHeatmap 取
-    heatmap: r?.intentHeatmap,
     intentHeatmap: (() => {
       const h = r?.intentHeatmap
       if (h && h.levels && h.brands && h.levels.length > 0) {
@@ -584,7 +581,7 @@ function buildScenarioFromReport(r: AnalysisReportResponse | null): ScenarioData
       const hm = r?.intentHeatmap
       const metrics = hm?.selfLevelMetrics || []
       const nameMap: Record<string, string> = { "认知层": "认知", "种草层": "种草", "甄选层": "甄选", "决策层": "决策", "反馈层": "反馈", "认知": "认知", "种草": "种草", "甄选": "甄选", "决策": "决策", "反馈": "反馈" }
-      const rating = (cv: number) => {
+      const rating = (cv: number): { tag: string; cls: 'tag-blue' | 'tag-green' | 'tag-orange' | 'tag-gray' } => {
         if (cv >= 60) return { tag: "领先", cls: "tag-green" }
         if (cv >= 40) return { tag: "较高", cls: "tag-blue" }
         if (cv >= 20) return { tag: "中等", cls: "tag-gray" }
@@ -664,7 +661,6 @@ function buildCompetitorFromReport(r: AnalysisReportResponse | null): Competitor
       const em = r?.exposureMetrics || ({} as any)
       const firstRate = Math.round(em.comparisonFirstRate ?? em.firstRate ?? 0)
       const totalAns = r?.totalResults ?? 0
-      const mentionCount = em.mentionCount ? String(em.mentionCount).split('/')[0] : '—'
       const winRateStr = firstRate > 0 ? firstRate + '%' : (firstRate === 0 && totalAns > 0 ? '0%' : '-')
       // 竞品替代率：暂用 0（需要历史报告比对）
       
@@ -699,7 +695,6 @@ const replaceRateStr = replaceRateVal + '%'
       const selfRate = Math.round(em.comparisonFirstRate ?? 0)
       const compRate = Math.round(em.competitorFirstRate ?? 0)
       const condRate = Math.round(em.conditionalRate ?? 0)
-      const compCount = total > 0 ? total : 0
       const intentRates = (em.intentComparisonRates || {}) as Record<string, number>
       const cognition = Object.entries(intentRates)
         .sort((a, b) => b[1] - a[1])
@@ -821,8 +816,8 @@ const modelHeatmapTable = computed(() => {
     },
     {
       name: '官网引用',
-      values: h.items.map(i => 0),
-      texts: h.items.map(i => '-')
+      values: h.items.map(() => 0),
+      texts: h.items.map(() => '-')
     }
   ]
   return { cols, rows }
@@ -891,8 +886,8 @@ function generateReport() {
 }
 
 /** 点击历史报告项，切换到指定报告 */
-async function selectHistoryReport(reportId: number) {
-  if (USE_MOCK) return
+async function selectHistoryReport(reportId: number | undefined) {
+  if (USE_MOCK || reportId === undefined) return
   backendStatus.value = 'loading'
   try {
     backendReport.value = await getReportById(reportId)

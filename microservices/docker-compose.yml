@@ -1,7 +1,7 @@
 services:
   # ======== 基础中间件（4 个容器，保持与原单体一致）========
-  # MySQL 8 数据库容器：宿主机 3307 → 容器 3306；
-  # 首次启动会用挂载的 schema.sql / init-accounts.sql 自动建库建表。
+  # MySQL 8 数据库容器：宿主机 3308 → 容器 3306；
+  # 首次启动会执行 db/init 下的初始化脚本（创建应用账号），建表由 flyway 服务负责。
   mysql:
     image: mysql:8.0
     container_name: geo4-mysql
@@ -13,7 +13,7 @@ services:
       - "3308:3306"
     volumes:
       - geo4-mysql-data:/var/lib/mysql
-      - ./geo-rpa-service/src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/init/00-create-app-user.sql:/docker-entrypoint-initdb.d/00-create-app-user.sql:ro
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     networks:
       - geo4-net
@@ -211,6 +211,29 @@ services:
   #   networks:
   #     - geo4-net
   #   restart: unless-stopped
+
+  # ======== 数据库迁移（一次性容器）========
+  # 按 db/migration/V*.sql 的顺序执行；已有表结构的库会自动 baseline，不会重复建表。
+  flyway:
+    image: flyway/flyway:9.22.3
+    container_name: geo4-flyway
+    command:
+      - "-url=jdbc:mysql://mysql:3306/geo_backend?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai"
+      - "-user=root"
+      - "-password=123456"
+      - "-connectRetries=60"
+      - "-baselineOnMigrate=true"
+      - "-baselineVersion=1"
+      - "-locations=filesystem:/flyway/sql"
+      - "migrate"
+    volumes:
+      - ./db/migration:/flyway/sql:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - geo4-net
+    restart: "no"
 
 # 数据卷：为各中间件持久化数据，保证容器重建后数据不丢失
 volumes:

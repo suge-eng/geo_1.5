@@ -6,6 +6,8 @@ export interface ExposureMetrics {
   top5Rate?: number
   mentionRate?: number
   positiveSentimentRate?: number
+  /** AI 声量份额 */
+  aiShareRate?: number | null
   /** 场景覆盖率：统一回答级口径（后端计算） */
   sceneCoverageRate?: number
   mentionCount?: number | string
@@ -84,11 +86,11 @@ export interface AnalysisReportResponse {
   keywordCloud?: { positive?: unknown[]; negative?: unknown[] }
   perPlatformBrandComparison?: Record<string, BrandComparisonTable>
   competition?: Record<string, unknown>
-  competitionRanking?: unknown[]
+  competitionRanking?: Record<string, unknown>[]
   competitionTop10?: unknown[]
   citationPlatformRanking?: CitationRankingItem[]
   citationPlatformTop10?: CitationRankingItem[]
-  citationSourceDistribution?: unknown[]
+  citationSourceDistribution?: Record<string, unknown>[]
   platformScoreCards?: unknown[]
   platformScores?: unknown[]
   globalTrends?: GlobalTrends

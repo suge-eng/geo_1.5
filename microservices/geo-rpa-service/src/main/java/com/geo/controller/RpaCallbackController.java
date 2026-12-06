@@ -231,10 +231,16 @@ public class RpaCallbackController {
             return Result.fail(400, "无法精确匹配到任务记录，请确保RPA回调时传回 aiPlatform 参数");
         }
 
+        // 幂等保护：单元已处于终态时，重复或迟到的回调直接忽略。
+        // 否则一次迟到的 FAILED 回调会把已经 SUCCESS 的结果覆盖掉，导致统计和重试判断全部出错。
+        if (isTerminalStatus(targetResult.getStatus())) {
+            log.info("忽略重复或迟到的回调: unitId={}, currentStatus={}, incomingStatus={}",
+                    targetResult.getId(), targetResult.getStatus(), status);
+            return Result.success("单元已处于终态，忽略本次回调");
+        }
+
         // SUCCESS/FAILED/TIMEOUT 均为终态，只有终态才需要做收尾处理（清理租约、推进整体进度）。
-        boolean terminal = ResultStatus.SUCCESS.name().equalsIgnoreCase(status)
-                || ResultStatus.FAILED.name().equalsIgnoreCase(status)
-                || ResultStatus.TIMEOUT.name().equalsIgnoreCase(status);
+        boolean terminal = isTerminalStatus(status);
 
         if (terminal) {
             String taskStatus = null;
@@ -313,6 +319,15 @@ public class RpaCallbackController {
                 targetResult.getId(), targetResult.getQuestionText(), status, screenshotUrls);
 
         return Result.success("回调处理成功");
+    }
+
+    /**
+     * 判断单元状态是否为终态。终态只能由「非终态」流转而来，之后不允许再被回调覆盖。
+     */
+    private boolean isTerminalStatus(String value) {
+        return ResultStatus.SUCCESS.name().equalsIgnoreCase(value)
+                || ResultStatus.FAILED.name().equalsIgnoreCase(value)
+                || ResultStatus.TIMEOUT.name().equalsIgnoreCase(value);
     }
 
     /**

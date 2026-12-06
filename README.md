@@ -168,47 +168,25 @@ FOR UPDATE SKIP LOCKED
 | Docker | 可选，用于中间件 |
 | Microsoft Edge | 采集脚本使用 `channel="msedge"` |
 
-### 1. 启动中间件
+### 1. 启动中间件与数据库迁移
 
 ```bash
 cd microservices
-docker compose up -d mysql redis minio
+docker compose up -d mysql redis minio flyway
 ```
 
 | 服务 | 宿主机端口 | 说明 |
 |---|---|---|
-| MySQL | 3308 | 库名 `geo_backend` |
+| MySQL | 3308 | 库名 `geo_backend`，应用账号 `geo/geo123` |
 | Redis | 6381 | 密码 `123456` |
 | MinIO | 9003 / 9004 | API / 控制台 |
+| Flyway | — | 一次性容器，按 `db/migration/V*.sql` 建表 |
 
 > `docker-compose.yml` 中的 RabbitMQ 为历史遗留，当前版本的任务派发已改为 HTTP 拉模式，可以不启动。
 
-### 2. 初始化数据库
+> 已有数据库无需重复建表：Flyway 会自动 baseline。如果数据库是旧版本，先执行 `geo-rpa-service/src/main/resources/db/schema_patch_*.sql` 补齐字段。
 
-首次使用需要创建数据库账号并执行建表脚本：
-
-```sql
-CREATE DATABASE IF NOT EXISTS geo_backend
-  DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER IF NOT EXISTS 'geo'@'%' IDENTIFIED BY 'geo123';
-GRANT ALL PRIVILEGES ON geo_backend.* TO 'geo'@'%';
-FLUSH PRIVILEGES;
-```
-
-按顺序执行：
-
-```
-geo-rpa-service/src/main/resources/db/schema.sql
-geo-task-service/src/main/resources/db/schema_project.sql
-geo-task-service/src/main/resources/db/schema_intent_definition.sql
-geo-task-service/src/main/resources/db/schema_intent_word.sql
-geo-task-service/src/main/resources/db/schema_lexicon_item.sql
-geo-rpa-service/src/main/resources/db/schema_patch_*.sql
-```
-
-> Docker 首次创建数据卷时会自动执行 `schema.sql`；如果数据卷已存在，需要手动执行后续脚本。
-
-### 3. 构建并启动后端
+### 2. 构建并启动后端
 
 Windows 一键启动：
 
@@ -236,7 +214,7 @@ java -jar geo-gateway/target/geo-gateway.jar
 
 停止服务：`microservices\stop-all.cmd`
 
-### 4. 启动前端（开发模式）
+### 3. 启动前端（开发模式）
 
 ```bash
 cd geo_vue
@@ -248,7 +226,7 @@ npm run dev
 
 生产构建：`npm run build`，产物在 `geo_vue/dist`。
 
-### 5. 启动采集 worker
+### 4. 启动采集 worker
 
 ```bash
 python -m pip install playwright requests
@@ -350,6 +328,21 @@ geo_1.5/
 - RPA 服务：http://localhost:8084/doc.html
 
 对外请求统一走网关 `http://localhost:8080/api/**`。
+
+## 质量与运维
+
+| 能力 | 命令 / 文件 |
+|---|---|
+| 构建环境校验 | `mvn -B validate`（Enforcer：JDK 17+、禁止 SNAPSHOT） |
+| 后端测试 | `mvn -B verify`（单元测试 + Testcontainers 集成测试） |
+| 前端类型检查与构建 | `cd geo_vue && npm run build` |
+| CI | `.github/workflows/ci.yml`（构建、测试、Trivy 依赖扫描） |
+| 数据库迁移 | `docker compose up -d flyway`，脚本在 `db/migration` |
+| 健康检查 | `http://localhost:808x/actuator/health` |
+| Prometheus 指标 | `http://localhost:808x/actuator/prometheus` |
+| 监控栈 | `docker compose -f docker-compose.monitoring.yml up -d` |
+| 备份 / 恢复 / 冒烟 | `scripts/backup.ps1`、`restore.ps1`、`smoke-test.ps1` |
+| 上线与回滚手册 | [docs/runbook.md](docs/runbook.md) |
 
 ## 常见问题
 
