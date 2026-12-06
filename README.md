@@ -294,6 +294,14 @@ worker 标识默认取主机名，可通过环境变量覆盖：
 | `GEO_AI_MODEL` | 模型名称 |
 | `GEO_AI_ENABLED` | 是否启用 AI 增强，`false` 时全部走规则计算 |
 
+**卡住通知邮件（可选，`geo.rpa.notify.enabled=true` 时需要）：**
+
+| 环境变量 | 说明 |
+|---|---|
+| `GEO_MAIL_USERNAME` | SMTP 登录账号 |
+| `GEO_MAIL_PASSWORD` | SMTP 授权码（不是邮箱登录密码） |
+| `GEO_MAIL_TO` | 告警收件人，多个用逗号分隔 |
+
 > **安全提示**：请使用环境变量或配置中心注入密钥，不要提交到 Git。若不慎提交，请立即在服务商控制台撤销并清理历史记录。
 
 其他可调参数：
