@@ -47,7 +47,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
                 "geo.rpa.worker.lease-seconds=1",
                 "spring.datasource.hikari.maximum-pool-size=16"
         })
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 class RpaWorkerDispatcherServiceTest {
 
     @Container
