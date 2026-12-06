@@ -17,11 +17,23 @@ $file = Join-Path $OutDir "${Database}_$timestamp.sql"
 
 Write-Host "开始备份 $Database -> $file"
 
-# 用 cmd 做重定向，避免 PowerShell 的编码转换破坏 SQL 文件
-cmd /c "docker exec $Container mysqldump -u$User -p$Password --single-transaction --routines --triggers --databases $Database > `"$file`""
-if ($LASTEXITCODE -ne 0) {
-    throw "mysqldump 执行失败，请确认容器 $Container 正在运行"
+# 用 Start-Process 把 mysqldump 的 stdout/stderr 分别重定向到临时文件。
+# 这样既不会被「命令行密码不安全」的警告打断，也不会被 PowerShell 的编码转换破坏 SQL。
+$tempOut = [System.IO.Path]::GetTempFileName()
+$tempErr = [System.IO.Path]::GetTempFileName()
+$dockerArgs = @(
+    "exec", $Container, "mysqldump", "-u$User", "-p$Password",
+    "--single-transaction", "--routines", "--triggers", "--databases", $Database
+)
+$p = Start-Process docker -ArgumentList $dockerArgs -RedirectStandardOutput $tempOut -RedirectStandardError $tempErr -NoNewWindow -Wait -PassThru
+if ($p.ExitCode -ne 0) {
+    $errText = Get-Content $tempErr -Raw -ErrorAction SilentlyContinue
+    Remove-Item $tempOut, $tempErr -ErrorAction SilentlyContinue
+    throw "mysqldump 执行失败: $errText"
 }
+Copy-Item $tempOut $file -Force
+Remove-Item $tempOut, $tempErr -ErrorAction SilentlyContinue
+
 if (-not (Test-Path $file) -or (Get-Item $file).Length -eq 0) {
     throw "备份文件为空: $file"
 }

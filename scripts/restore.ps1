@@ -18,8 +18,10 @@ if ($confirm -ne "RESTORE") {
     exit 0
 }
 
-cmd /c "docker exec -i $Container mysql -u$User -p$Password < `"$File`""
-if ($LASTEXITCODE -ne 0) {
+# 用 Start-Process 把备份文件作为 stdin 交给 mysql，保留原始字节，避免编码问题
+$args = @("exec", "-i", $Container, "mysql", "-u$User", "-p$Password")
+$p = Start-Process docker -ArgumentList $args -RedirectStandardInput $File -NoNewWindow -Wait -PassThru
+if ($p.ExitCode -ne 0) {
     throw "恢复失败，请检查容器状态和备份文件"
 }
 
