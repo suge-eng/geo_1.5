@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Container = "geo4-mysql",
     [string]$Database = "geo_backend",
     [string]$User = "root",
